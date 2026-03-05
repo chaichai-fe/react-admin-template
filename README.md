@@ -457,24 +457,95 @@ interface PaginationResult<T> {
 
 ### 前端鉴权流程
 
-```
-1. 用户在登录页提交 username + password
-2. 调用 POST /api/auth/login，获取 JWT token + userInfo
-3. token 存入 Zustand (useAuthStore)，通过 persist 中间件持久化
-   （持久化方式通过 src/config/app.ts 配置，支持 localStorage 或 cookie）
-4. 并行调用 GET /api/auth/permissions + GET /api/auth/menus
-5. 权限码列表和菜单树存入 usePermissionStore
-6. 跳转到 /dashboard
+#### 1. 登录态建立（首次登录）
 
-页面刷新时：
-1. useAuthStore 从持久化存储恢复 token
-2. AuthRoute 检测到 token 存在但 permissionStore 为空
-3. 通过 React Query 重新拉取 userInfo + permissions + menus
-4. 请求期间展示全屏 loading
+1. 用户在登录页提交 `username + password`
+2. 前端调用 `POST /api/auth/login`，后端返回 `token + userInfo`
+3. `useAuthStore` 写入登录态，并通过 `persist` 中间件持久化
+   （持久化方式由 `src/config/app.ts` 控制，支持 `localStorage` / `cookie`）
+4. 登录成功后并行拉取：
+   - `GET /api/auth/permissions`（权限码）
+   - `GET /api/auth/menus`（菜单树）
+5. `usePermissionStore` 写入 `permissions + menus`
+6. 跳转到默认首页（`/dashboard`）
 
-请求鉴权：
-1. Axios 请求拦截器自动注入 Authorization: Bearer <token>
-2. 响应拦截器检测到 code=401 时自动清除 token 并跳转登录页
+#### 2. 刷新恢复（页面 reload）
+
+1. 应用启动时，`useAuthStore` 先从持久化介质恢复 `token`
+2. `AuthRoute` 判断：
+   - 无 `token`：重定向到 `/login`
+   - 有 `token` 且权限数据已存在：直接放行
+   - 有 `token` 但权限数据为空：触发权限恢复流程
+3. 权限恢复流程通过 React Query 重新拉取：
+   - `GET /api/auth/userinfo`
+   - `GET /api/auth/permissions`
+   - `GET /api/auth/menus`
+4. 拉取期间展示全屏 loading，完成后再渲染业务路由
+
+#### 3. 请求鉴权与失效兜底
+
+1. Axios 请求拦截器统一注入 `Authorization: Bearer <token>`
+2. 服务端返回业务码 `401`（未登录/过期）时：
+   - 清空 `useAuthStore` 与 `usePermissionStore`
+   - 记录当前访问路径（用于登录后回跳）
+   - 跳转到 `/login`
+
+#### 前端鉴权时序图
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant L as LoginPage
+    participant A as AuthStore(Zustand)
+    participant P as PermissionStore(Zustand)
+    participant R as AuthRoute
+    participant Q as React Query
+    participant X as Axios拦截器
+    participant S as API Server
+
+    U->>L: 提交用户名/密码
+    L->>S: POST /api/auth/login
+    S-->>L: token + userInfo
+    L->>A: setAuth(token, userInfo) + persist
+    par 拉取权限
+        L->>S: GET /api/auth/permissions
+    and 拉取菜单
+        L->>S: GET /api/auth/menus
+    end
+    S-->>L: permissions + menus
+    L->>P: setPermissions + setMenus
+    L->>R: navigate('/dashboard')
+    R-->>U: 渲染受保护页面
+
+    rect rgba(245,245,245,1)
+        Note over U,R: 页面刷新后
+        U->>R: 访问受保护路由
+        R->>A: hydrate token from storage
+        alt 有 token 且权限为空
+            R->>Q: 触发恢复查询
+            Q->>S: GET /api/auth/userinfo
+            Q->>S: GET /api/auth/permissions
+            Q->>S: GET /api/auth/menus
+            S-->>Q: userInfo + permissions + menus
+            Q->>A: 更新 userInfo
+            Q->>P: 更新 permissions + menus
+            R-->>U: loading 结束，放行渲染
+        else 无 token
+            R-->>U: redirect /login
+        end
+    end
+
+    U->>X: 发起任意业务请求
+    X->>S: 自动携带 Bearer token
+    alt code = 401
+        S-->>X: 未登录/登录过期
+        X->>A: clearAuth()
+        X->>P: clearPermissionData()
+        X-->>U: redirect /login（保留 from）
+    else code = 200
+        S-->>X: 正常业务数据
+    end
 ```
 
 ### 后端鉴权流程
