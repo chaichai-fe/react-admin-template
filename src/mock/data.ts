@@ -114,7 +114,9 @@ export const mockRoles = [
   },
 ];
 
-export const MENUS_BY_ROLE: Record<string, Auth.MenuItem[]> = {
+import type { MenuItem } from '@/types/auth';
+
+export const MENUS_BY_ROLE: Record<string, MenuItem[]> = {
   super_admin: [
     { key: 'dashboard', label: '仪表盘', icon: 'DashboardOutlined', path: '/dashboard' },
     {

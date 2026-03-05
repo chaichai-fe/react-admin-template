@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import type { MenuItem } from '@/types/auth';
 
 interface PermissionState {
   permissions: string[];
-  menus: Auth.MenuItem[];
+  menus: MenuItem[];
   setPermissions: (permissions: string[]) => void;
-  setMenus: (menus: Auth.MenuItem[]) => void;
+  setMenus: (menus: MenuItem[]) => void;
   hasPermission: (code: string) => boolean;
   hasAnyPermission: (codes: string[]) => boolean;
   hasAllPermissions: (codes: string[]) => boolean;

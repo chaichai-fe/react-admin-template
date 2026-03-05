@@ -1,7 +1,8 @@
 import { Form, Input, Button, message } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
-import { useAuth } from '@/hooks/useAuth';
 import { useState } from 'react';
+import type { LoginParams } from '@/types/auth';
+import { useAuth } from '@/hooks/useAuth';
 
 const ACCOUNTS = [
   { label: '超级管理员', username: 'admin', password: 'admin123', color: 'bg-indigo-500' },
@@ -12,9 +13,9 @@ const ACCOUNTS = [
 export default function LoginPage() {
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [form] = Form.useForm<Auth.LoginParams>();
+  const [form] = Form.useForm<LoginParams>();
 
-  const onFinish = async (values: Auth.LoginParams) => {
+  const onFinish = async (values: LoginParams) => {
     setLoading(true);
     try {
       await login(values);

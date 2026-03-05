@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { UserInfo } from '@/types/auth';
 
 interface AuthState {
   token: string | null;
-  userInfo: Auth.UserInfo | null;
+  userInfo: UserInfo | null;
   setToken: (token: string) => void;
-  setUserInfo: (info: Auth.UserInfo) => void;
+  setUserInfo: (info: UserInfo) => void;
   logout: () => void;
 }
 

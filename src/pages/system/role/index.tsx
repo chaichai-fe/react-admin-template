@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Table, Button, Space, Tag, Modal, Form, Input, Tree, message, Popconfirm } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Role, CreateRoleParams, UpdateRoleParams } from '@/types/system';
 import AuthButton from '@/components/AuthButton';
 import AuthWrapper from '@/components/AuthWrapper';
 import * as roleApi from '@/api/role';
@@ -42,7 +43,7 @@ const ALL_PERMISSIONS_TREE = [
 export default function RoleListPage() {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState<System.Role | null>(null);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [checkedKeys, setCheckedKeys] = useState<string[]>([]);
   const [form] = Form.useForm();
 
@@ -52,7 +53,7 @@ export default function RoleListPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (values: System.CreateRoleParams) => roleApi.createRole(values),
+    mutationFn: (values: CreateRoleParams) => roleApi.createRole(values),
     onSuccess: () => {
       message.success('创建成功');
       queryClient.invalidateQueries({ queryKey: ['roles'] });
@@ -61,7 +62,7 @@ export default function RoleListPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data: values }: { id: string; data: System.UpdateRoleParams }) =>
+    mutationFn: ({ id, data: values }: { id: string; data: UpdateRoleParams }) =>
       roleApi.updateRole(id, values),
     onSuccess: () => {
       message.success('更新成功');
@@ -85,7 +86,7 @@ export default function RoleListPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (role: System.Role) => {
+  const openEdit = (role: Role) => {
     setEditingRole(role);
     setCheckedKeys(role.permissions);
     form.setFieldsValue(role);
@@ -151,7 +152,7 @@ export default function RoleListPage() {
     {
       title: '操作',
       key: 'action',
-      render: (_: unknown, record: System.Role) => (
+      render: (_: unknown, record: Role) => (
         <Space>
           <AuthButton
             permission="role:edit"

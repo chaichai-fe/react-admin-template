@@ -1,11 +1,12 @@
+import type { LoginParams, LoginResult, UserInfo, MenuItem } from '@/types/auth';
 import { get, post } from './request';
 
-export function login(params: Auth.LoginParams) {
-  return post<Auth.LoginResult>('/auth/login', params);
+export function login(params: LoginParams) {
+  return post<LoginResult>('/auth/login', params);
 }
 
 export function getUserInfo() {
-  return get<Auth.UserInfo>('/auth/userinfo');
+  return get<UserInfo>('/auth/userinfo');
 }
 
 export function getPermissions() {
@@ -13,5 +14,5 @@ export function getPermissions() {
 }
 
 export function getMenus() {
-  return get<Auth.MenuItem[]>('/auth/menus');
+  return get<MenuItem[]>('/auth/menus');
 }

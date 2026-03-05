@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Table, Button, Space, Tag, Modal, Form, Input, Select, message, Popconfirm } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, TeamOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { User, CreateUserParams, UpdateUserParams } from '@/types/system';
 import AuthButton from '@/components/AuthButton';
 import AuthWrapper from '@/components/AuthWrapper';
 import * as userApi from '@/api/user';
@@ -11,7 +12,7 @@ export default function UserListPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<System.User | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [form] = Form.useForm();
 
   const { data, isLoading } = useQuery({
@@ -20,7 +21,7 @@ export default function UserListPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (values: System.CreateUserParams) => userApi.createUser(values),
+    mutationFn: (values: CreateUserParams) => userApi.createUser(values),
     onSuccess: () => {
       message.success('创建成功');
       queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -29,7 +30,7 @@ export default function UserListPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data: values }: { id: string; data: System.UpdateUserParams }) =>
+    mutationFn: ({ id, data: values }: { id: string; data: UpdateUserParams }) =>
       userApi.updateUser(id, values),
     onSuccess: () => {
       message.success('更新成功');
@@ -52,7 +53,7 @@ export default function UserListPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (user: System.User) => {
+  const openEdit = (user: User) => {
     setEditingUser(user);
     form.setFieldsValue(user);
     setModalOpen(true);
@@ -126,7 +127,7 @@ export default function UserListPage() {
     {
       title: '操作',
       key: 'action',
-      render: (_: unknown, record: System.User) => (
+      render: (_: unknown, record: User) => (
         <Space>
           <AuthButton
             permission="user:edit"

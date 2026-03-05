@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { message } from 'antd';
+import type { LoginParams } from '@/types/auth';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePermissionStore } from '@/store/usePermissionStore';
 import * as authApi from '@/api/auth';
@@ -11,7 +12,7 @@ export function useAuth() {
   const { setPermissions, setMenus, reset: resetPermission } = usePermissionStore();
 
   const login = useCallback(
-    async (params: Auth.LoginParams) => {
+    async (params: LoginParams) => {
       const result = await authApi.login(params);
       setToken(result.token);
       setUserInfo(result.userInfo);
@@ -35,16 +36,5 @@ export function useAuth() {
     navigate('/login', { replace: true });
   }, [navigate, clearAuth, resetPermission]);
 
-  const fetchUserData = useCallback(async () => {
-    const [userInfo, permissions, menus] = await Promise.all([
-      authApi.getUserInfo(),
-      authApi.getPermissions(),
-      authApi.getMenus(),
-    ]);
-    setUserInfo(userInfo);
-    setPermissions(permissions);
-    setMenus(menus);
-  }, [setUserInfo, setPermissions, setMenus]);
-
-  return { login, logout, fetchUserData };
+  return { login, logout };
 }

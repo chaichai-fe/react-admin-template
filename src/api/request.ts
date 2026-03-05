@@ -4,6 +4,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { message } from 'antd';
+import type { ApiResponse } from '@/types/api';
 
 const instance: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -23,7 +24,7 @@ instance.interceptors.request.use(
 
 instance.interceptors.response.use(
   (response) => {
-    const res = response.data as API.Response;
+    const res = response.data as ApiResponse;
 
     if (res.code === 0) {
       return res as unknown as typeof response;
@@ -53,8 +54,8 @@ instance.interceptors.response.use(
 );
 
 async function request<T>(config: AxiosRequestConfig): Promise<T> {
-  const res = await instance.request<API.Response<T>>(config);
-  return (res as unknown as API.Response<T>).data;
+  const res = await instance.request<ApiResponse<T>>(config);
+  return (res as unknown as ApiResponse<T>).data;
 }
 
 export function get<T>(url: string, params?: object): Promise<T> {

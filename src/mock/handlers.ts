@@ -1,4 +1,10 @@
 import { http, HttpResponse, delay } from 'msw';
+import type {
+  CreateUserParams,
+  UpdateUserParams,
+  CreateRoleParams,
+  UpdateRoleParams,
+} from '@/types/system';
 import { mockUsers, mockRoles, ROLE_PERMISSIONS, MENUS_BY_ROLE, type MockUser } from './data';
 
 function omitPassword(user: MockUser) {
@@ -93,7 +99,7 @@ export const handlers = [
 
   http.post('/api/users', async ({ request }) => {
     await delay(200);
-    const body = (await request.json()) as System.CreateUserParams & { password: string };
+    const body = (await request.json()) as CreateUserParams & { password: string };
     const newUser: MockUser = {
       id: String(nextUserId++),
       username: body.username,
@@ -112,7 +118,7 @@ export const handlers = [
   http.put('/api/users/:id', async ({ params, request }) => {
     await delay(200);
     const { id } = params;
-    const body = (await request.json()) as System.UpdateUserParams;
+    const body = (await request.json()) as UpdateUserParams;
     const idx = users.findIndex((u) => u.id === id);
     if (idx === -1) return fail(404, '用户不存在');
     users[idx] = { ...users[idx], ...body };
@@ -134,7 +140,7 @@ export const handlers = [
 
   http.post('/api/roles', async ({ request }) => {
     await delay(200);
-    const body = (await request.json()) as System.CreateRoleParams;
+    const body = (await request.json()) as CreateRoleParams;
     const newRole = {
       id: String(nextRoleId++),
       ...body,
@@ -147,7 +153,7 @@ export const handlers = [
   http.put('/api/roles/:id', async ({ params, request }) => {
     await delay(200);
     const { id } = params;
-    const body = (await request.json()) as System.UpdateRoleParams;
+    const body = (await request.json()) as UpdateRoleParams;
     const idx = roles.findIndex((r) => r.id === id);
     if (idx === -1) return fail(404, '角色不存在');
     roles[idx] = { ...roles[idx], ...body };
