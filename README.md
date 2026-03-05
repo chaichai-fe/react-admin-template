@@ -1,38 +1,164 @@
 # React Admin Template
 
-基于 Vite + React 19 + TypeScript 的中后台管理系统模板，内置完整的 RBAC 三级权限控制机制。
+基于 **pnpm Monorepo** 的全栈中后台管理系统模板，前端 React 19 + 后端 Hono.js，内置完整的 RBAC 三级权限控制机制。
 
 ## 技术栈
 
-| 类别       | 技术                             |
-| ---------- | -------------------------------- |
-| 构建工具   | Vite 7                           |
-| 前端框架   | React 19 + React Compiler        |
-| 类型系统   | TypeScript 5 (strict)            |
-| UI 组件    | Ant Design 6 + Tailwind CSS 4    |
-| 路由       | React Router DOM 7               |
-| 服务端状态 | TanStack React Query 5           |
-| 客户端状态 | Zustand 5                        |
-| HTTP 请求  | Axios                            |
-| Mock 服务  | MSW 2 (Mock Service Worker)      |
-| 代码规范   | ESLint + Prettier                |
-| 提交规范   | Husky + Commitlint + lint-staged |
-| 包管理     | pnpm                             |
+### 前端（`packages/web`）
+
+| 类别       | 技术                          |
+| ---------- | ----------------------------- |
+| 构建工具   | Vite 7                        |
+| 前端框架   | React 19 + React Compiler     |
+| 类型系统   | TypeScript 5 (strict)         |
+| UI 组件    | Ant Design 6 + Tailwind CSS 4 |
+| 路由       | React Router DOM 7            |
+| 服务端状态 | TanStack React Query 5        |
+| 客户端状态 | Zustand 5                     |
+| HTTP 请求  | Axios                         |
+| Mock 服务  | MSW 2 (Mock Service Worker)   |
+
+### 后端（`packages/server`）
+
+| 类别      | 技术              |
+| --------- | ----------------- |
+| HTTP 框架 | Hono.js 4         |
+| 运行时    | Node.js (via tsx) |
+| 数据库    | MySQL             |
+| ORM       | Drizzle ORM       |
+| 认证      | JWT (jose)        |
+| 密码加密  | bcryptjs          |
+
+### 工程化
+
+| 类别     | 技术                             |
+| -------- | -------------------------------- |
+| 包管理   | pnpm workspace (monorepo)        |
+| 代码规范 | ESLint + Prettier                |
+| 提交规范 | Husky + Commitlint + lint-staged |
+
+## 项目结构
+
+```
+react-admin/
+├── pnpm-workspace.yaml          # pnpm 工作区配置
+├── package.json                  # 根工作区（脚本 + 共享 devDeps）
+├── eslint.config.js              # 根 ESLint 配置
+├── .prettierrc                   # Prettier 配置
+├── .lintstagedrc                 # lint-staged 配置
+├── commitlint.config.cjs         # Commitlint 配置
+├── .husky/                       # Git Hooks
+│
+├── packages/web/                 # 前端项目 @react-admin/web
+│   ├── package.json
+│   ├── vite.config.ts            # Vite 配置（含后端代理）
+│   ├── tsconfig.json
+│   ├── .env.development          # 开发环境变量
+│   ├── .env.production           # 生产环境变量
+│   ├── eslint.config.js
+│   └── src/
+│       ├── api/                  # API 接口层
+│       │   ├── request.ts        # Axios 实例（拦截器、错误处理）
+│       │   ├── auth.ts           # 认证相关接口
+│       │   ├── user.ts           # 用户管理接口
+│       │   └── role.ts           # 角色管理接口
+│       ├── components/           # 公共组件
+│       │   ├── AuthButton/       # 按钮级权限组件
+│       │   ├── AuthWrapper/      # 组件级权限包裹器
+│       │   └── Layout/           # 后台布局（Sider + Header + Content）
+│       ├── config/               # 应用配置
+│       │   └── app.ts            # 持久化方式等可配置项
+│       ├── hooks/                # 自定义 Hooks
+│       │   ├── useAuth.ts        # 登录/登出/获取用户数据
+│       │   └── usePermission.ts  # 权限判断
+│       ├── mock/                 # Mock 数据（MSW）
+│       ├── pages/                # 页面组件（懒加载）
+│       ├── router/               # 路由系统
+│       ├── store/                # Zustand 全局状态
+│       ├── types/                # TypeScript 类型声明
+│       └── utils/                # 工具函数
+│
+└── packages/server/              # 后端项目 @react-admin/server
+    ├── package.json
+    ├── tsconfig.json
+    ├── drizzle.config.ts         # Drizzle ORM 配置
+    ├── .env                      # 环境变量（数据库连接、JWT 密钥）
+    ├── eslint.config.js
+    ├── drizzle/                  # 数据库迁移文件（自动生成）
+    └── src/
+        ├── index.ts              # Hono 应用入口
+        ├── db/
+        │   ├── schema.ts         # 数据库表结构定义
+        │   ├── index.ts          # 数据库连接实例
+        │   ├── migrate.ts        # 迁移执行脚本
+        │   └── seed.ts           # 种子数据脚本
+        ├── routes/
+        │   ├── auth.ts           # 认证路由（login/userinfo/permissions/menus）
+        │   ├── users.ts          # 用户 CRUD 路由
+        │   └── roles.ts          # 角色 CRUD 路由
+        ├── middleware/
+        │   └── auth.ts           # JWT 认证中间件
+        └── utils/
+            ├── response.ts       # 统一响应工具
+            └── jwt.ts            # JWT 签发/验证
+```
 
 ## 快速开始
 
-```bash
-# 安装依赖
-pnpm install
+### 前置条件
 
-# 启动开发服务器（默认 http://localhost:3000）
+- Node.js >= 18
+- pnpm >= 9
+- MySQL >= 8.0
+
+### 1. 安装依赖
+
+```bash
+pnpm install
+```
+
+### 2. 配置数据库
+
+编辑 `packages/server/.env`：
+
+```bash
+DATABASE_URL=mysql://root:your_password@localhost:3306/react_admin_template
+JWT_SECRET=your-secret-key
+PORT=8080
+```
+
+### 3. 初始化数据库
+
+```bash
+# 创建数据库（MySQL CLI）
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS react_admin_template CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# 执行迁移（创建表结构）
+pnpm db:migrate
+
+# 填充种子数据（预设账号/角色/权限/菜单）
+pnpm db:seed
+```
+
+### 4. 启动开发
+
+```bash
+# 同时启动前端 + 后端
 pnpm dev
 
-# 构建生产版本
-pnpm build
+# 或分别启动
+pnpm dev:web      # 前端 http://localhost:3000
+pnpm dev:server   # 后端 http://localhost:8080
+```
 
-# 预览生产构建
-pnpm preview
+前端 Vite 已配置代理，开发时 `/api` 请求自动转发到后端 `localhost:8080`。
+
+### 5. 构建
+
+```bash
+pnpm build          # 构建前端 + 后端
+pnpm build:web      # 仅构建前端
+pnpm build:server   # 仅构建后端
 ```
 
 ## 预设账号
@@ -43,209 +169,169 @@ pnpm preview
 | 普通管理员 | editor | editor123 | `admin`       | 仪表盘 + 用户管理（仅查看/编辑）+ 系统菜单 |
 | 访客       | guest  | guest123  | `guest`       | 仅仪表盘查看                               |
 
-## 目录结构
+---
+
+## 数据库设计
+
+### ER 模型
 
 ```
-src/
-├── api/                    # API 接口层
-│   ├── request.ts          # Axios 实例（拦截器、错误处理）
-│   ├── auth.ts             # 认证相关接口
-│   ├── user.ts             # 用户管理接口
-│   └── role.ts             # 角色管理接口
-├── components/             # 公共组件
-│   ├── AuthButton/         # 按钮级权限组件
-│   ├── AuthWrapper/        # 组件级权限包裹器
-│   └── Layout/             # 后台布局（Sider + Header + Content）
-├── hooks/                  # 自定义 Hooks
-│   ├── useAuth.ts          # 登录/登出/获取用户数据
-│   └── usePermission.ts    # 权限判断
-├── mock/                   # Mock 数据（MSW）
-│   ├── data.ts             # 预设数据（用户、角色、权限码、菜单）
-│   ├── handlers.ts         # MSW 请求处理器
-│   └── index.ts            # Mock 启动入口
-├── pages/                  # 页面组件（懒加载）
-│   ├── login/              # 登录页
-│   ├── dashboard/          # 仪表盘
-│   ├── system/user/        # 用户管理（CRUD 权限示例）
-│   ├── system/role/        # 角色管理（权限分配示例）
-│   └── exception/          # 403 / 404
-├── router/                 # 路由系统
-│   ├── index.tsx           # 路由入口 + 懒加载
-│   ├── routes.tsx          # 路由配置表（含权限标识）
-│   └── AuthRoute.tsx       # 路由级权限守卫
-├── store/                  # Zustand 全局状态
-│   ├── useAuthStore.ts     # 认证状态（token、userInfo、persist）
-│   └── usePermissionStore.ts # 权限状态（permissions、menus）
-├── types/                  # 全局 TypeScript 类型声明
-│   ├── api.d.ts            # 通用响应/分页类型
-│   ├── auth.d.ts           # 认证/权限相关类型
-│   ├── router.d.ts         # 路由类型
-│   └── system.d.ts         # 业务实体类型（User、Role）
-├── App.tsx                 # 应用入口（QueryClient + ConfigProvider）
-├── main.tsx                # 启动文件（条件加载 Mock）
-└── index.css               # 全局样式（Tailwind + 主题变量）
+users ──── N:1 ──── roles
+                      │
+              ┌───────┴───────┐
+              │               │
+        role_permissions   role_menus
+              │               │
+        permissions         menus (自引用树)
 ```
+
+### 表结构
+
+**users** — 用户表
+
+| 字段       | 类型                       | 说明     |
+| ---------- | -------------------------- | -------- |
+| id         | INT AUTO_INCREMENT PK      | 主键     |
+| username   | VARCHAR(64) UNIQUE         | 登录名   |
+| password   | VARCHAR(255)               | 密码哈希 |
+| nickname   | VARCHAR(64)                | 昵称     |
+| email      | VARCHAR(128)               | 邮箱     |
+| avatar     | VARCHAR(512)               | 头像 URL |
+| role_code  | VARCHAR(64) → roles.code   | 角色编码 |
+| status     | ENUM('active', 'disabled') | 状态     |
+| created_at | DATETIME                   | 创建时间 |
+
+**roles** — 角色表
+
+| 字段        | 类型                  | 说明     |
+| ----------- | --------------------- | -------- |
+| id          | INT AUTO_INCREMENT PK | 主键     |
+| name        | VARCHAR(64)           | 角色名称 |
+| code        | VARCHAR(64) UNIQUE    | 角色编码 |
+| description | VARCHAR(255)          | 描述     |
+| created_at  | DATETIME              | 创建时间 |
+
+**permissions** — 权限表
+
+| 字段        | 类型                  | 说明   |
+| ----------- | --------------------- | ------ |
+| id          | INT AUTO_INCREMENT PK | 主键   |
+| code        | VARCHAR(128) UNIQUE   | 权限码 |
+| description | VARCHAR(255)          | 描述   |
+
+**role_permissions** — 角色-权限关联表（复合主键）
+
+| 字段          | 类型                 | 说明   |
+| ------------- | -------------------- | ------ |
+| role_id       | INT → roles.id       | 角色ID |
+| permission_id | INT → permissions.id | 权限ID |
+
+**menus** — 菜单表
+
+| 字段       | 类型                  | 说明             |
+| ---------- | --------------------- | ---------------- |
+| id         | INT AUTO_INCREMENT PK | 主键             |
+| key        | VARCHAR(64) UNIQUE    | 菜单唯一标识     |
+| label      | VARCHAR(64)           | 显示名称         |
+| icon       | VARCHAR(64)           | 图标名称         |
+| path       | VARCHAR(255)          | 路由路径         |
+| parent_id  | INT → menus.id        | 父菜单（自引用） |
+| sort_order | INT                   | 排序             |
+
+**role_menus** — 角色-菜单关联表（复合主键）
+
+| 字段    | 类型           | 说明   |
+| ------- | -------------- | ------ |
+| role_id | INT → roles.id | 角色ID |
+| menu_id | INT → menus.id | 菜单ID |
 
 ---
 
-## 权限控制系统
+## 后端 API
 
-### 架构概览
+### RESTful 设计原则
 
-本模板采用 **RBAC（基于角色的访问控制）** 模型，实现了完整的三级权限控制：
+- 所有接口以 `/api` 为前缀
+- 统一响应格式：`{ code: number, data: T, message: string }`
+- 认证通过 `Authorization: Bearer <token>` 请求头传递
+- 密码使用 bcrypt 哈希存储，永不返回密码字段
 
-```
-用户登录
-  ├── 1. POST /api/auth/login          → 获取 token + userInfo
-  ├── 2. GET  /api/auth/permissions    → 获取权限码列表 string[]
-  └── 3. GET  /api/auth/menus          → 获取可访问菜单树 MenuItem[]
-        │
-        ▼
-  权限码存入 Zustand (usePermissionStore)
-        │
-        ├── 路由级 ── AuthRoute 组件读取权限码，判断是否放行
-        ├── 组件级 ── AuthWrapper 组件包裹 UI 区域，无权限不渲染
-        └── 按钮级 ── AuthButton 组件控制按钮显隐/禁用
-```
-
-### 权限码定义
-
-格式规范：`模块:操作`
-
-| 权限码           | 说明             | super_admin | admin | guest |
-| ---------------- | ---------------- | :---------: | :---: | :---: |
-| `dashboard:view` | 查看仪表盘       |      Y      |   Y   |   Y   |
-| `user:list`      | 查看用户列表     |      Y      |   Y   |   -   |
-| `user:create`    | 创建用户         |      Y      |   -   |   -   |
-| `user:edit`      | 编辑用户         |      Y      |   Y   |   -   |
-| `user:delete`    | 删除用户         |      Y      |   -   |   -   |
-| `role:list`      | 查看角色列表     |      Y      |   -   |   -   |
-| `role:create`    | 创建角色         |      Y      |   -   |   -   |
-| `role:edit`      | 编辑角色         |      Y      |   -   |   -   |
-| `role:delete`    | 删除角色         |      Y      |   -   |   -   |
-| `system:menu`    | 访问系统管理菜单 |      Y      |   Y   |   -   |
-
-新增功能时，需要在以下位置注册新权限码：
-
-1. `src/mock/data.ts` 的 `ALL_PERMISSIONS` 数组
-2. `src/mock/data.ts` 的 `ROLE_PERMISSIONS` 角色权限映射
-3. 对应路由配置的 `permission` 字段
-4. 页面组件中使用 `AuthButton` / `AuthWrapper` 引用
-
-### 前后端通信协议
-
-#### 统一响应结构
-
-所有 API 响应遵循以下格式：
+### 统一响应结构
 
 ```typescript
 interface Response<T = unknown> {
-  code: number; // 业务状态码
+  code: number; // 0=成功，其他=错误
   data: T; // 业务数据
   message: string; // 提示信息
 }
 ```
 
-| code  | 含义                | 前端处理                      |
+| code  | 含义                | 处理方式                      |
 | ----- | ------------------- | ----------------------------- |
 | `0`   | 成功                | 解包返回 `data`               |
 | `400` | 请求参数错误        | 弹出 message 提示             |
 | `401` | 未认证 / token 过期 | 清除 token，重定向到 `/login` |
-| `403` | 无权限              | 弹出 message 提示             |
+| `403` | 无权限 / 账号禁用   | 弹出 message 提示             |
 | `404` | 资源不存在          | 弹出 message 提示             |
-| `500` | 服务器错误          | 弹出 message 提示             |
 
-#### 认证相关接口
+### 认证接口
 
-**POST `/api/auth/login`** -- 用户登录
+**POST `/api/auth/login`** — 用户登录
 
 ```typescript
 // 请求
-interface LoginParams {
+{
   username: string;
   password: string;
 }
 
 // 响应 data
-interface LoginResult {
-  token: string; // JWT token，后续请求通过 Authorization: Bearer <token> 携带
-  userInfo: UserInfo;
-}
-
-interface UserInfo {
-  id: string;
-  username: string;
-  nickname: string;
-  avatar?: string;
-  role: string; // 角色编码：super_admin | admin | guest
+{
+  token: string; // JWT，7天有效期
+  userInfo: {
+    id: string;
+    username: string;
+    nickname: string;
+    avatar: string;
+    role: string; // 角色编码
+  }
 }
 ```
 
-**GET `/api/auth/userinfo`** -- 获取当前用户信息
+**GET `/api/auth/userinfo`** — 获取当前用户信息（需认证）
 
 ```typescript
-// 请求头：Authorization: Bearer <token>
-// 响应 data: UserInfo（同上）
+// 响应 data: UserInfo（同 login 中的 userInfo）
 ```
 
-**GET `/api/auth/permissions`** -- 获取当前用户权限码列表
+**GET `/api/auth/permissions`** — 获取当前用户权限码列表（需认证）
 
 ```typescript
-// 请求头：Authorization: Bearer <token>
-// 响应 data:
-string[]
-// 示例：["dashboard:view", "user:list", "user:create", "user:edit", "user:delete", ...]
+// 响应 data: string[]
+// 示例：["dashboard:view", "user:list", "user:create", ...]
 ```
 
-**GET `/api/auth/menus`** -- 获取当前用户可访问菜单树
+**GET `/api/auth/menus`** — 获取当前用户可访问菜单树（需认证）
 
 ```typescript
-// 请求头：Authorization: Bearer <token>
-// 响应 data:
+// 响应 data: MenuItem[]
 interface MenuItem {
-  key: string; // 菜单唯一标识
-  label: string; // 菜单显示名
-  icon?: string; // 图标名称（antd icon 组件名）
-  path?: string; // 路由路径（叶子节点才有）
-  children?: MenuItem[]; // 子菜单
-}
-// 示例：
-// [
-//   { key: "dashboard", label: "仪表盘", icon: "DashboardOutlined", path: "/dashboard" },
-//   {
-//     key: "system", label: "系统管理", icon: "SafetyOutlined",
-//     children: [
-//       { key: "user", label: "用户管理", icon: "TeamOutlined", path: "/system/user" },
-//       { key: "role", label: "角色管理", icon: "SafetyOutlined", path: "/system/role" }
-//     ]
-//   }
-// ]
-```
-
-#### 分页查询协议
-
-```typescript
-// 请求参数（Query String）
-interface PaginationParams {
-  page: number; // 页码，从 1 开始
-  pageSize: number; // 每页条数
-}
-
-// 响应 data
-interface PaginationResult<T> {
-  list: T[]; // 当前页数据
-  total: number; // 总条数
+  key: string;
+  label: string;
+  icon?: string;
+  path?: string;
+  children?: MenuItem[];
 }
 ```
 
-#### 用户管理接口
+### 用户管理接口（需认证）
 
 | 方法   | 路径                            | 请求体             | 响应 data                |
 | ------ | ------------------------------- | ------------------ | ------------------------ |
-| GET    | `/api/users?page=1&pageSize=10` | -                  | `PaginationResult<User>` |
+| GET    | `/api/users?page=1&pageSize=10` | —                  | `PaginationResult<User>` |
 | POST   | `/api/users`                    | `CreateUserParams` | `User`                   |
 | PUT    | `/api/users/:id`                | `UpdateUserParams` | `User`                   |
-| DELETE | `/api/users/:id`                | -                  | `null`                   |
+| DELETE | `/api/users/:id`                | —                  | `null`                   |
 
 ```typescript
 interface User {
@@ -253,8 +339,8 @@ interface User {
   username: string;
   nickname: string;
   email: string;
-  role: string; // 角色编码
-  status: 'active' | 'disabled'; // 账号状态
+  role: string;
+  status: 'active' | 'disabled';
   createdAt: string; // "YYYY-MM-DD HH:mm:ss"
 }
 
@@ -274,22 +360,22 @@ interface UpdateUserParams {
 }
 ```
 
-#### 角色管理接口
+### 角色管理接口（需认证）
 
 | 方法   | 路径             | 请求体             | 响应 data |
 | ------ | ---------------- | ------------------ | --------- |
-| GET    | `/api/roles`     | -                  | `Role[]`  |
+| GET    | `/api/roles`     | —                  | `Role[]`  |
 | POST   | `/api/roles`     | `CreateRoleParams` | `Role`    |
 | PUT    | `/api/roles/:id` | `UpdateRoleParams` | `Role`    |
-| DELETE | `/api/roles/:id` | -                  | `null`    |
+| DELETE | `/api/roles/:id` | —                  | `null`    |
 
 ```typescript
 interface Role {
   id: string;
-  name: string; // 角色名称（显示用）
-  code: string; // 角色编码（唯一标识）
+  name: string;
+  code: string;
   description: string;
-  permissions: string[]; // 该角色拥有的权限码列表
+  permissions: string[];
   createdAt: string;
 }
 
@@ -307,25 +393,105 @@ interface UpdateRoleParams {
 }
 ```
 
-### 前端权限鉴权流程
+### 分页协议
+
+```typescript
+// 请求参数（Query String）
+interface PaginationParams {
+  page: number; // 页码，从 1 开始
+  pageSize: number; // 每页条数
+}
+
+// 响应 data
+interface PaginationResult<T> {
+  list: T[]; // 当前页数据
+  total: number; // 总条数
+}
+```
+
+---
+
+## 权限控制系统
+
+### 架构概览
+
+采用 **RBAC（基于角色的访问控制）** 模型，前后端协同实现三级权限控制：
+
+```
+用户登录
+  ├── 1. POST /api/auth/login          → 后端验证账密，签发 JWT
+  ├── 2. GET  /api/auth/permissions    → 后端查询角色权限码
+  └── 3. GET  /api/auth/menus          → 后端查询角色可访问菜单
+        │
+        ▼
+  权限码存入 Zustand (usePermissionStore)
+        │
+        ├── 路由级 ── AuthRoute 组件读取权限码，判断是否放行
+        ├── 组件级 ── AuthWrapper 组件包裹 UI 区域，无权限不渲染
+        └── 按钮级 ── AuthButton 组件控制按钮显隐/禁用
+```
+
+### 权限码矩阵
+
+格式规范：`模块:操作`
+
+| 权限码           | 说明             | super_admin | admin | guest |
+| ---------------- | ---------------- | :---------: | :---: | :---: |
+| `dashboard:view` | 查看仪表盘       |      Y      |   Y   |   Y   |
+| `user:list`      | 查看用户列表     |      Y      |   Y   |   —   |
+| `user:create`    | 创建用户         |      Y      |   —   |   —   |
+| `user:edit`      | 编辑用户         |      Y      |   Y   |   —   |
+| `user:delete`    | 删除用户         |      Y      |   —   |   —   |
+| `role:list`      | 查看角色列表     |      Y      |   —   |   —   |
+| `role:create`    | 创建角色         |      Y      |   —   |   —   |
+| `role:edit`      | 编辑角色         |      Y      |   —   |   —   |
+| `role:delete`    | 删除角色         |      Y      |   —   |   —   |
+| `system:menu`    | 访问系统管理菜单 |      Y      |   Y   |   —   |
+
+新增权限码时需要：
+
+1. 在数据库 `permissions` 表中插入新记录
+2. 在 `role_permissions` 表中关联到对应角色
+3. 在前端路由配置中使用 `permission` 字段引用
+4. 在页面组件中使用 `AuthButton` / `AuthWrapper` 引用
+
+### 前端鉴权流程
 
 ```
 1. 用户在登录页提交 username + password
-2. 调用 POST /api/auth/login，获取 token + userInfo
-3. token 存入 Zustand (useAuthStore)，通过 persist 中间件持久化到 localStorage
+2. 调用 POST /api/auth/login，获取 JWT token + userInfo
+3. token 存入 Zustand (useAuthStore)，通过 persist 中间件持久化
+   （持久化方式通过 src/config/app.ts 配置，支持 localStorage 或 cookie）
 4. 并行调用 GET /api/auth/permissions + GET /api/auth/menus
 5. 权限码列表和菜单树存入 usePermissionStore
 6. 跳转到 /dashboard
 
 页面刷新时：
-1. useAuthStore 从 localStorage 恢复 token
-2. AuthRoute 检测到 token 存在，允许访问
-3. 如果 permissionStore 为空，useAuth.fetchUserData() 重新拉取权限数据
+1. useAuthStore 从持久化存储恢复 token
+2. AuthRoute 检测到 token 存在但 permissionStore 为空
+3. 通过 React Query 重新拉取 userInfo + permissions + menus
+4. 请求期间展示全屏 loading
 
 请求鉴权：
-1. Axios 请求拦截器从 localStorage 读取 token
-2. 自动注入 Authorization: Bearer <token> 请求头
-3. 响应拦截器检测到 code=401 时自动清除 token 并跳转登录页
+1. Axios 请求拦截器自动注入 Authorization: Bearer <token>
+2. 响应拦截器检测到 code=401 时自动清除 token 并跳转登录页
+```
+
+### 后端鉴权流程
+
+```
+请求到达
+  │
+  ▼
+auth 中间件提取 Authorization header
+  │
+  ├── 无 token → 返回 { code: 401, message: "未登录" }
+  ├── token 无效/过期 → 返回 { code: 401, message: "登录已过期" }
+  └── token 有效 → 解析出 userId/username/roleCode，注入 context
+        │
+        ▼
+  路由处理器通过 c.get('jwtPayload') 获取用户身份
+  根据 roleCode 查询关联的 permissions / menus 返回给前端
 ```
 
 ### 1. 路由级权限
@@ -337,12 +503,10 @@ interface UpdateRoleParams {
 {
   path: '/system/user',
   element: <UserList />,
-  permission: 'user:list',   // 需要 user:list 权限才能访问
+  permission: 'user:list',
   meta: { title: '用户管理', icon: <TeamOutlined /> },
 }
 ```
-
-`AuthRoute` 守卫逻辑：
 
 | 条件                                        | 行为                                              |
 | ------------------------------------------- | ------------------------------------------------- |
@@ -353,33 +517,21 @@ interface UpdateRoleParams {
 
 ### 2. 组件级权限
 
-使用 `AuthWrapper` 包裹需要权限的 UI 区域，无权限时不渲染子组件：
-
 ```tsx
 import AuthWrapper from '@/components/AuthWrapper';
 
-// 单权限
 <AuthWrapper permission="user:list">
   <UserTable />
 </AuthWrapper>
 
-// 多权限 -- 满足任一即可（默认 mode="any"）
-<AuthWrapper permission={['user:edit', 'user:create']}>
+<AuthWrapper permission={['user:edit', 'user:create']} mode="any">
   <EditForm />
 </AuthWrapper>
 
-// 多权限 -- 需全部满足
 <AuthWrapper permission={['user:edit', 'user:delete']} mode="all">
   <BatchOperations />
 </AuthWrapper>
-
-// 自定义无权限回退 UI
-<AuthWrapper permission="user:list" fallback={<Empty description="暂无权限" />}>
-  <UserTable />
-</AuthWrapper>
 ```
-
-Props 定义：
 
 | Prop         | 类型                 | 默认值  | 说明               |
 | ------------ | -------------------- | ------- | ------------------ |
@@ -390,30 +542,22 @@ Props 定义：
 
 ### 3. 按钮级权限
 
-使用 `AuthButton` 替代 antd Button，支持 `hidden`（隐藏）和 `disabled`（禁用）两种策略：
-
 ```tsx
 import AuthButton from '@/components/AuthButton';
 
-// 无权限时隐藏按钮（默认策略）
 <AuthButton permission="user:delete" type="primary" danger>
   删除用户
 </AuthButton>
 
-// 无权限时禁用按钮 + 提示
 <AuthButton permission="user:delete" strategy="disabled" type="primary" danger>
   删除用户
 </AuthButton>
 ```
 
-Props 定义（继承 antd `ButtonProps`）：
-
 | Prop         | 类型                     | 默认值     | 说明               |
 | ------------ | ------------------------ | ---------- | ------------------ |
 | `permission` | `string`                 | 必填       | 权限码             |
 | `strategy`   | `'hidden' \| 'disabled'` | `'hidden'` | 无权限时的行为策略 |
-
-`disabled` 策略时，按钮会被禁用并包裹 `Tooltip` 提示"暂无权限"。
 
 ### 4. 编程式权限判断
 
@@ -423,31 +567,15 @@ import { usePermission } from '@/hooks/usePermission';
 function MyComponent() {
   const { hasPermission, hasAnyPermission, hasAllPermissions } = usePermission();
 
-  // 单权限判断
   if (hasPermission('user:create')) {
     /* ... */
   }
-
-  // 满足任一
   if (hasAnyPermission(['user:edit', 'user:create'])) {
     /* ... */
   }
-
-  // 需全部满足
   if (hasAllPermissions(['user:edit', 'user:delete'])) {
     /* ... */
   }
-}
-```
-
-也可以直接从 store 中调用（非组件场景）：
-
-```typescript
-import { usePermissionStore } from '@/store/usePermissionStore';
-
-const hasPermission = usePermissionStore.getState().hasPermission;
-if (hasPermission('user:create')) {
-  /* ... */
 }
 ```
 
@@ -455,143 +583,36 @@ if (hasPermission('user:create')) {
 
 ## Mock 服务
 
-开发环境默认启用 MSW mock 服务，通过 `.env.development` 中的 `VITE_ENABLE_MOCK=true` 控制。
-
-关闭 mock 以连接真实后端 API：
+前端项目内置 MSW mock 服务，可在无后端情况下独立运行。通过 `packages/web/.env.development` 控制：
 
 ```bash
-# .env.development
-VITE_ENABLE_MOCK=false
+VITE_ENABLE_MOCK=true   # 启用 mock（不需要后端）
+VITE_ENABLE_MOCK=false  # 关闭 mock（请求走真实后端）
 ```
 
-Mock 层的实现位于 `src/mock/`，仅在开发环境通过动态 import 加载，不会打包进生产构建。
-
-### 从 Mock 切换到真实后端 API
-
-本项目的 Mock 层（MSW）运行在浏览器 Service Worker 中，拦截前端发出的 HTTP 请求并返回模拟数据。业务代码中的 API 调用（`src/api/`）**完全不需要修改**，只需关闭 Mock 并让请求打到真实后端即可。
-
-#### 第一步：关闭 Mock
-
-```bash
-# .env.development
-VITE_ENABLE_MOCK=false   # 改为 false
-```
-
-关闭后 `main.tsx` 中的 `import('./mock')` 不会执行，MSW 不启动，请求直接走网络。
-
-#### 第二步：配置后端代理
-
-编辑 `vite.config.ts`，将 `/api` 代理到真实后端地址：
-
-```typescript
-server: {
-  port: 3000,
-  proxy: {
-    '/api': {
-      target: 'http://localhost:8080',  // 替换为真实后端地址
-      changeOrigin: true,
-      // 如果后端接口没有 /api 前缀，取消下行注释进行重写
-      // rewrite: (path) => path.replace(/^\/api/, ''),
-    },
-  },
-},
-```
-
-生产环境则通过 Nginx 或网关转发，不需要 Vite 代理。
-
-#### 第三步：后端实现接口
-
-后端需要实现以下接口，并遵循统一响应格式 `{ code: number, data: T, message: string }`：
-
-**认证接口（必须实现）：**
-
-| 方法 | 路径                    | 说明             | 要点                                    |
-| ---- | ----------------------- | ---------------- | --------------------------------------- |
-| POST | `/api/auth/login`       | 登录             | 验证账密，返回 JWT token + userInfo     |
-| GET  | `/api/auth/userinfo`    | 获取当前用户信息 | 从 token 解析用户，返回 UserInfo        |
-| GET  | `/api/auth/permissions` | 获取权限码列表   | 根据用户角色查询权限码，返回 `string[]` |
-| GET  | `/api/auth/menus`       | 获取菜单树       | 根据权限生成菜单树，返回 `MenuItem[]`   |
-
-**业务接口（按需实现）：**
-
-| 方法   | 路径                            | 说明             |
-| ------ | ------------------------------- | ---------------- |
-| GET    | `/api/users?page=1&pageSize=10` | 用户列表（分页） |
-| POST   | `/api/users`                    | 创建用户         |
-| PUT    | `/api/users/:id`                | 更新用户         |
-| DELETE | `/api/users/:id`                | 删除用户         |
-| GET    | `/api/roles`                    | 角色列表         |
-| POST   | `/api/roles`                    | 创建角色         |
-| PUT    | `/api/roles/:id`                | 更新角色         |
-| DELETE | `/api/roles/:id`                | 删除角色         |
-
-> 各接口的完整请求/响应数据结构见上方「前后端通信协议」章节。
-
-#### 第四步：鉴权对接要点
-
-1. **Token 传递**：前端 Axios 拦截器自动在请求头注入 `Authorization: Bearer <token>`，后端从该 header 解析用户身份
-
-2. **401 处理**：后端 token 过期或无效时返回 `{ code: 401, ... }`，前端拦截器会自动清除 token 并跳转登录页
-
-3. **权限码格式**：后端返回的权限码必须与前端路由配置中的 `permission` 字段一致，格式为 `模块:操作`（如 `user:list`、`role:delete`）
-
-4. **菜单树格式**：后端返回的菜单数据结构需符合 `MenuItem` 接口：
-   ```typescript
-   interface MenuItem {
-     key: string; // 唯一标识
-     label: string; // 显示名称
-     icon?: string; // 图标名称
-     path?: string; // 路由路径（叶子节点）
-     children?: MenuItem[]; // 子菜单
-   }
-   ```
-
-#### 第五步：验证
-
-1. 启动后端服务
-2. `pnpm dev` 启动前端（确认 `VITE_ENABLE_MOCK=false`）
-3. 打开浏览器 DevTools Network 面板，确认请求打到真实后端
-4. 使用真实账号登录，验证权限码和菜单是否正确返回
-5. 测试不同角色用户的页面/按钮权限表现
-
-#### 常见问题
-
-**Q: 可以 Mock 和真实接口混用吗？**
-
-可以。MSW 的 `onUnhandledRequest: 'bypass'` 配置意味着没有匹配 mock handler 的请求会直接穿透到网络。你可以只保留部分 handler，让已对接的接口走真实后端，未对接的继续走 Mock。
-
-**Q: 后端响应格式和前端不一致怎么办？**
-
-在 `src/api/request.ts` 的响应拦截器中做数据格式转换。例如后端用 `status` 而不是 `code`：
-
-```typescript
-instance.interceptors.response.use((response) => {
-  const res = response.data;
-  // 适配后端字段名
-  const normalized = {
-    code: res.status ?? res.code,
-    data: res.result ?? res.data,
-    message: res.msg ?? res.message,
-  };
-  // ... 后续处理
-});
-```
-
-**Q: 生产环境怎么部署？**
-
-生产构建 (`pnpm build`) 不包含 Mock 代码。API 请求路径为相对路径 `/api/...`，通过 Nginx 反向代理转发到后端：
-
-```nginx
-location /api/ {
-    proxy_pass http://backend-server:8080/api/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-}
-```
+Mock 和真实接口可以混用——MSW 的 `onUnhandledRequest: 'bypass'` 配置意味着没有匹配 handler 的请求会穿透到网络。
 
 ---
 
 ## 可用脚本
+
+### 根目录
+
+| 命令                | 说明                  |
+| ------------------- | --------------------- |
+| `pnpm dev`          | 同时启动前端 + 后端   |
+| `pnpm dev:web`      | 仅启动前端            |
+| `pnpm dev:server`   | 仅启动后端            |
+| `pnpm build`        | 构建所有包            |
+| `pnpm build:web`    | 仅构建前端            |
+| `pnpm build:server` | 仅构建后端            |
+| `pnpm lint`         | ESLint 检查所有包     |
+| `pnpm format`       | Prettier 格式化       |
+| `pnpm db:generate`  | 生成 Drizzle 迁移文件 |
+| `pnpm db:migrate`   | 执行数据库迁移        |
+| `pnpm db:seed`      | 填充种子数据          |
+
+### 前端（`packages/web`）
 
 | 命令              | 说明                |
 | ----------------- | ------------------- |
@@ -599,21 +620,66 @@ location /api/ {
 | `pnpm build`      | 构建生产版本        |
 | `pnpm preview`    | 预览构建结果        |
 | `pnpm lint`       | ESLint 检查         |
-| `pnpm lint:fix`   | ESLint 自动修复     |
-| `pnpm format`     | Prettier 格式化     |
 | `pnpm type-check` | TypeScript 类型检查 |
+
+### 后端（`packages/server`）
+
+| 命令               | 说明                     |
+| ------------------ | ------------------------ |
+| `pnpm dev`         | 启动开发服务器（热重载） |
+| `pnpm build`       | TypeScript 编译          |
+| `pnpm start`       | 运行编译后产物           |
+| `pnpm db:generate` | 生成迁移文件             |
+| `pnpm db:migrate`  | 执行迁移                 |
+| `pnpm db:seed`     | 填充种子数据             |
+
+---
+
+## 部署
+
+### 前端
+
+```bash
+pnpm build:web
+# 产物在 packages/web/dist/，部署到静态服务器（Nginx 等）
+```
+
+Nginx 配置示例：
+
+```nginx
+server {
+    listen 80;
+    root /path/to/packages/web/dist;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://backend-server:8080/api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+### 后端
+
+```bash
+pnpm build:server
+# 产物在 packages/server/dist/
+cd packages/server && node dist/index.js
+```
+
+需要设置环境变量 `DATABASE_URL`、`JWT_SECRET`、`PORT`。
+
+---
 
 ## Git 提交规范
 
-本项目使用 [Conventional Commits](https://www.conventionalcommits.org/) 规范，通过 Husky + Commitlint 强制执行。
+使用 [Conventional Commits](https://www.conventionalcommits.org/) 规范，通过 Husky + Commitlint 强制执行。
 
-提交格式：
-
-```
-type(scope?): subject
-```
-
-支持的 type：
+格式：`type(scope?): subject`
 
 | Type       | 说明                   |
 | ---------- | ---------------------- |
@@ -633,16 +699,17 @@ type(scope?): subject
 
 ```bash
 git commit -m "feat(auth): 添加登录页面"
-git commit -m "fix(permission): 修复按钮权限判断逻辑"
+git commit -m "fix(server): 修复权限查询 SQL"
 git commit -m "docs: 更新 README"
 ```
 
 ## 开发约定
 
 1. **状态管理选择**：服务端数据用 React Query，全局客户端状态用 Zustand，局部状态用 useState
-2. **API 调用**：所有请求通过 `src/api/request.ts` 封装，按模块组织在 `src/api/` 下
-3. **路径别名**：使用 `@/` 代替 `src/` 的相对路径
+2. **API 调用**：前端所有请求通过 `packages/web/src/api/request.ts` 封装，按模块组织
+3. **路径别名**：前端使用 `@/` 代替 `src/` 的相对路径
 4. **路由懒加载**：页面组件统一使用 `React.lazy()` 动态导入
-5. **React Compiler**：已启用 React Compiler，无需手动使用 `useMemo`/`useCallback`/`React.memo` 优化
-6. **权限控制**：新增功能必须注册权限码并在相应组件中使用权限控制，前端权限仅控制 UI 展示，后端必须做二次校验
+5. **React Compiler**：已启用 React Compiler，无需手动使用 `useMemo`/`useCallback`/`React.memo`
+6. **权限控制**：新增功能必须在数据库注册权限码，前端权限仅控制 UI 展示，后端 JWT 中间件保障接口安全
 7. **类型安全**：所有 API 响应/请求体必须有对应的 TypeScript 类型声明
+8. **数据库变更**：修改 `packages/server/src/db/schema.ts` 后执行 `pnpm db:generate` 生成迁移，再执行 `pnpm db:migrate` 应用
