@@ -1,4 +1,5 @@
 {
-  "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
+  "packages/web/**/*.{ts,tsx}": ["eslint --fix --no-warn-ignored", "prettier --write"],
+  "packages/server/**/*.ts": ["eslint --fix --no-warn-ignored", "prettier --write"],
   "*.{json,md,css}": ["prettier --write"]
 }

@@ -1,6 +1,15 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
 import type { UserInfo } from '@/types/auth';
+import { storage } from '@/utils/storage';
+
+const TOKEN_KEY = 'auth-token';
+
+const zustandStorage: StateStorage = {
+  getItem: (name) => storage.get(name),
+  setItem: (name, value) => storage.set(name, value),
+  removeItem: (name) => storage.remove(name),
+};
 
 interface AuthState {
   token: string | null;
@@ -16,18 +25,19 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       userInfo: null,
       setToken: (token) => {
-        localStorage.setItem('auth-token', token);
+        storage.set(TOKEN_KEY, token);
         set({ token });
       },
       setUserInfo: (userInfo) => set({ userInfo }),
       logout: () => {
-        localStorage.removeItem('auth-token');
+        storage.remove(TOKEN_KEY);
         set({ token: null, userInfo: null });
       },
     }),
     {
       name: 'auth-storage',
-      partialize: (state) => ({ token: state.token, userInfo: state.userInfo }),
+      storage: createJSONStorage(() => zustandStorage),
+      partialize: (state) => ({ token: state.token, userInfo: state.userInfo }) as AuthState,
     },
   ),
 );

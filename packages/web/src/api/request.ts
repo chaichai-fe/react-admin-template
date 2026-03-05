@@ -5,6 +5,7 @@ import axios, {
 } from 'axios';
 import { message } from 'antd';
 import type { ApiResponse } from '@/types/api';
+import { storage } from '@/utils/storage';
 
 const instance: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -13,7 +14,7 @@ const instance: AxiosInstance = axios.create({
 
 instance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('auth-token');
+    const token = storage.get('auth-token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,7 +32,7 @@ instance.interceptors.response.use(
     }
 
     if (res.code === 401) {
-      localStorage.removeItem('auth-token');
+      storage.remove('auth-token');
       window.location.href = '/login';
       return Promise.reject(new Error(res.message || '登录已过期'));
     }

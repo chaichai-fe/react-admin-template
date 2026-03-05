@@ -1,4 +1,5 @@
 node_modules
 dist
 pnpm-lock.yaml
-public/mockServiceWorker.js
+packages/web/public/mockServiceWorker.js
+packages/server/drizzle
