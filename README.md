@@ -550,19 +550,57 @@ sequenceDiagram
 
 ### 后端鉴权流程
 
-```
-请求到达
-  │
-  ▼
-auth 中间件提取 Authorization header
-  │
-  ├── 无 token → 返回 { code: 401, message: "未登录" }
-  ├── token 无效/过期 → 返回 { code: 401, message: "登录已过期" }
-  └── token 有效 → 解析出 userId/username/roleCode，注入 context
-        │
-        ▼
-  路由处理器通过 c.get('jwtPayload') 获取用户身份
-  根据 roleCode 查询关联的 permissions / menus 返回给前端
+#### 1. JWT 校验入口（auth 中间件）
+
+1. 受保护接口请求到达后，先进入 `auth` 中间件
+2. 中间件从 `Authorization` 请求头提取 `Bearer token`
+3. 校验分支：
+   - 请求头缺失或格式错误：返回 `{ code: 401, message: "未登录" }`
+   - token 验签失败或过期：返回 `{ code: 401, message: "登录已过期" }`
+   - token 有效：解析出 `userId/username/roleCode`，写入 `context`
+
+#### 2. 路由处理阶段（基于身份执行业务）
+
+1. 路由处理器通过 `c.get('jwtPayload')` 读取当前用户身份
+2. 结合 `roleCode` 查询角色绑定数据：
+   - 权限码（`permissions`）
+   - 菜单（`menus`）
+3. 将结果统一按约定响应结构返回前端
+
+#### 3. 权限相关接口职责划分
+
+- `GET /api/auth/userinfo`：返回当前登录用户基础信息
+- `GET /api/auth/permissions`：返回当前用户权限码列表（用于前端路由/按钮鉴权）
+- `GET /api/auth/menus`：返回当前用户可访问菜单树（用于动态菜单渲染）
+
+#### 后端鉴权时序图
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client(前端)
+    participant M as Auth Middleware
+    participant J as JWT Verify(jose)
+    participant H as Auth Handler
+    participant D as DB
+
+    C->>M: 请求受保护接口 + Authorization
+    M->>M: 解析 Bearer token
+    alt 缺少 token / 格式错误
+        M-->>C: code=401, message=未登录
+    else 有 token
+        M->>J: verify(token)
+        alt 验签失败或过期
+            J-->>M: invalid / expired
+            M-->>C: code=401, message=登录已过期
+        else 验签通过
+            J-->>M: jwtPayload(userId, username, roleCode)
+            M->>H: 注入 c.set('jwtPayload')
+            H->>D: 按 roleCode 查询 permissions / menus
+            D-->>H: 权限码 + 菜单树
+            H-->>C: code=0, data=...
+        end
+    end
 ```
 
 ### 1. 路由级权限
