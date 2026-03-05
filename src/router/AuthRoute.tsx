@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Spin } from 'antd';
+import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePermissionStore } from '@/store/usePermissionStore';
 import * as authApi from '@/api/auth';
@@ -12,8 +12,8 @@ interface AuthRouteProps {
 
 export default function AuthRoute({ children, permission }: AuthRouteProps) {
   const token = useAuthStore((s) => s.token);
-  const setUserInfo = useAuthStore((s) => s.setUserInfo);
   const logout = useAuthStore((s) => s.logout);
+  const setUserInfo = useAuthStore((s) => s.setUserInfo);
   const location = useLocation();
   const permissions = usePermissionStore((s) => s.permissions);
   const hasPermission = usePermissionStore((s) => s.hasPermission);
@@ -21,31 +21,31 @@ export default function AuthRoute({ children, permission }: AuthRouteProps) {
   const setMenus = usePermissionStore((s) => s.setMenus);
 
   const needsInit = !!token && permissions.length === 0;
-  const fetching = useRef(false);
 
-  useEffect(() => {
-    if (!needsInit || fetching.current) return;
-    fetching.current = true;
+  const { isLoading, isError } = useQuery({
+    queryKey: ['auth', 'init'],
+    queryFn: async () => {
+      const [userInfo, perms, menus] = await Promise.all([
+        authApi.getUserInfo(),
+        authApi.getPermissions(),
+        authApi.getMenus(),
+      ]);
+      setUserInfo(userInfo);
+      setPermissions(perms);
+      setMenus(menus);
+      return true;
+    },
+    enabled: needsInit,
+    retry: false,
+    staleTime: Infinity,
+  });
 
-    Promise.all([authApi.getUserInfo(), authApi.getPermissions(), authApi.getMenus()])
-      .then(([userInfo, perms, menus]) => {
-        setUserInfo(userInfo);
-        setPermissions(perms);
-        setMenus(menus);
-      })
-      .catch(() => {
-        logout();
-      })
-      .finally(() => {
-        fetching.current = false;
-      });
-  }, [needsInit, setUserInfo, setPermissions, setMenus, logout]);
-
-  if (!token) {
+  if (!token || isError) {
+    if (isError) logout();
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (needsInit) {
+  if (isLoading || needsInit) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Spin size="large" tip="加载中..." />

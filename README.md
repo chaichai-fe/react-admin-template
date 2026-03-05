@@ -466,12 +466,128 @@ VITE_ENABLE_MOCK=false
 
 Mock 层的实现位于 `src/mock/`，仅在开发环境通过动态 import 加载，不会打包进生产构建。
 
-### 对接真实后端的步骤
+### 从 Mock 切换到真实后端 API
 
-1. 设置 `VITE_ENABLE_MOCK=false`
-2. 在 `vite.config.ts` 的 `server.proxy` 中配置后端地址
-3. 后端按照上述「前后端通信协议」部分的接口规范实现各 API
-4. 确保后端返回统一的 `{ code, data, message }` 响应结构
+本项目的 Mock 层（MSW）运行在浏览器 Service Worker 中，拦截前端发出的 HTTP 请求并返回模拟数据。业务代码中的 API 调用（`src/api/`）**完全不需要修改**，只需关闭 Mock 并让请求打到真实后端即可。
+
+#### 第一步：关闭 Mock
+
+```bash
+# .env.development
+VITE_ENABLE_MOCK=false   # 改为 false
+```
+
+关闭后 `main.tsx` 中的 `import('./mock')` 不会执行，MSW 不启动，请求直接走网络。
+
+#### 第二步：配置后端代理
+
+编辑 `vite.config.ts`，将 `/api` 代理到真实后端地址：
+
+```typescript
+server: {
+  port: 3000,
+  proxy: {
+    '/api': {
+      target: 'http://localhost:8080',  // 替换为真实后端地址
+      changeOrigin: true,
+      // 如果后端接口没有 /api 前缀，取消下行注释进行重写
+      // rewrite: (path) => path.replace(/^\/api/, ''),
+    },
+  },
+},
+```
+
+生产环境则通过 Nginx 或网关转发，不需要 Vite 代理。
+
+#### 第三步：后端实现接口
+
+后端需要实现以下接口，并遵循统一响应格式 `{ code: number, data: T, message: string }`：
+
+**认证接口（必须实现）：**
+
+| 方法 | 路径                    | 说明             | 要点                                    |
+| ---- | ----------------------- | ---------------- | --------------------------------------- |
+| POST | `/api/auth/login`       | 登录             | 验证账密，返回 JWT token + userInfo     |
+| GET  | `/api/auth/userinfo`    | 获取当前用户信息 | 从 token 解析用户，返回 UserInfo        |
+| GET  | `/api/auth/permissions` | 获取权限码列表   | 根据用户角色查询权限码，返回 `string[]` |
+| GET  | `/api/auth/menus`       | 获取菜单树       | 根据权限生成菜单树，返回 `MenuItem[]`   |
+
+**业务接口（按需实现）：**
+
+| 方法   | 路径                            | 说明             |
+| ------ | ------------------------------- | ---------------- |
+| GET    | `/api/users?page=1&pageSize=10` | 用户列表（分页） |
+| POST   | `/api/users`                    | 创建用户         |
+| PUT    | `/api/users/:id`                | 更新用户         |
+| DELETE | `/api/users/:id`                | 删除用户         |
+| GET    | `/api/roles`                    | 角色列表         |
+| POST   | `/api/roles`                    | 创建角色         |
+| PUT    | `/api/roles/:id`                | 更新角色         |
+| DELETE | `/api/roles/:id`                | 删除角色         |
+
+> 各接口的完整请求/响应数据结构见上方「前后端通信协议」章节。
+
+#### 第四步：鉴权对接要点
+
+1. **Token 传递**：前端 Axios 拦截器自动在请求头注入 `Authorization: Bearer <token>`，后端从该 header 解析用户身份
+
+2. **401 处理**：后端 token 过期或无效时返回 `{ code: 401, ... }`，前端拦截器会自动清除 token 并跳转登录页
+
+3. **权限码格式**：后端返回的权限码必须与前端路由配置中的 `permission` 字段一致，格式为 `模块:操作`（如 `user:list`、`role:delete`）
+
+4. **菜单树格式**：后端返回的菜单数据结构需符合 `MenuItem` 接口：
+   ```typescript
+   interface MenuItem {
+     key: string; // 唯一标识
+     label: string; // 显示名称
+     icon?: string; // 图标名称
+     path?: string; // 路由路径（叶子节点）
+     children?: MenuItem[]; // 子菜单
+   }
+   ```
+
+#### 第五步：验证
+
+1. 启动后端服务
+2. `pnpm dev` 启动前端（确认 `VITE_ENABLE_MOCK=false`）
+3. 打开浏览器 DevTools Network 面板，确认请求打到真实后端
+4. 使用真实账号登录，验证权限码和菜单是否正确返回
+5. 测试不同角色用户的页面/按钮权限表现
+
+#### 常见问题
+
+**Q: 可以 Mock 和真实接口混用吗？**
+
+可以。MSW 的 `onUnhandledRequest: 'bypass'` 配置意味着没有匹配 mock handler 的请求会直接穿透到网络。你可以只保留部分 handler，让已对接的接口走真实后端，未对接的继续走 Mock。
+
+**Q: 后端响应格式和前端不一致怎么办？**
+
+在 `src/api/request.ts` 的响应拦截器中做数据格式转换。例如后端用 `status` 而不是 `code`：
+
+```typescript
+instance.interceptors.response.use((response) => {
+  const res = response.data;
+  // 适配后端字段名
+  const normalized = {
+    code: res.status ?? res.code,
+    data: res.result ?? res.data,
+    message: res.msg ?? res.message,
+  };
+  // ... 后续处理
+});
+```
+
+**Q: 生产环境怎么部署？**
+
+生产构建 (`pnpm build`) 不包含 Mock 代码。API 请求路径为相对路径 `/api/...`，通过 Nginx 反向代理转发到后端：
+
+```nginx
+location /api/ {
+    proxy_pass http://backend-server:8080/api/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+```
 
 ---
 
